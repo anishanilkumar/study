@@ -804,7 +804,7 @@ body[data-focus="on"] .park { display: flex; }
   var LS = CONFIG.store || "study-plan";
   // Everything the server stores. Notes and highlights earn no XP: they're
   // for you, and XP for them would reward copying text instead of learning it.
-  function blank() { return { done: {}, quiz: {}, log: {}, review: {}, cleared: 0, blocks: {}, later: [], notes: {}, marks: {}, marknotes: {}, answers: {}, perday: {}, deadline: null, profile: null }; }
+  function blank() { return { done: {}, quiz: {}, log: {}, review: {}, cleared: 0, blocks: {}, later: [], notes: {}, marks: {}, marknotes: {}, answers: {}, perday: {}, deadline: null, profile: null, archived: null }; }
   var state = blank();
   var dirty = false, seq = 0, timer = null, inflight = false;
   // `drills` is the drills that count; `allDrills` adds the optional ones,
@@ -952,6 +952,8 @@ body[data-focus="on"] .park { display: flex; }
   }
   // The learner's own dates win over config's once set on the page (even
   // set to nothing); until then config's are the default.
+  // Archived for this learner: their own choice on Record (or in Friday), else the course file's.
+  function archivedNow() { return state.archived != null ? state.archived : !!COURSE.archived; }
   function applyProfile() {
     var src = state.profile || CONFIG;
     TARGET = src.target ? { label: src.target.label, at: new Date(src.target.at) } : null;
@@ -1321,6 +1323,15 @@ body[data-focus="on"] .park { display: flex; }
         return '<li data-on="' + on + '"><span class="mark" aria-hidden="true"></span><span class="ltitle">' + esc(b.t) + '</span><span class="why">' + esc(b.d) + "</span>" + (on ? "" : '<span class="visually-hidden">(locked)</span>') + "</li>";
       }).join("") + "</ul></section>";
     if (!MENTOR) h += setupHtml(false);
+    if (!MENTOR) {
+      var away = archivedNow();
+      h += '<section class="instrument"><div class="section-head"><span class="label">Archive</span>' +
+        "<h2>" + (away ? "This course is archived" : "Done with this course?") + '</h2><p class="why">' +
+        (away ? "It's listed apart at the bottom of your courses and left out of the switcher. Bring it back to have it with the others again."
+              : "Archive it to put it away: it moves to the bottom of your courses, out of the switcher. Your progress stays, and you can bring it back here.") +
+        " Only for you, here and in Friday.</p></div>" +
+        '<div class="next-actions"><button type="button" class="btn" data-act="archive-toggle">' + (away ? "Bring it back" : "Archive this course") + "</button></div></section>";
+    }
     if (CONFIG.mentor_path && !MENTOR) {
       h += '<section class="instrument"><div class="section-head"><span class="label">Share with your mentor</span>' +
         '<p class="why">A read-only link: your progress, scores, drills, highlights and notes, but not your parked thoughts. No login needed, so share it only with them. To revoke it, change <code>mentor_token</code> in config.json and redeploy.</p></div>' +
@@ -2277,6 +2288,11 @@ body[data-focus="on"] .park { display: flex; }
     else if (act === "stop") stopBlock();
     else if (act === "unpark") { state.later.splice(+b.dataset.i, 1); queueSave(); updateCounts(); renderNotebook(); }
     else if (act === "save-offline") saveOffline();
+    else if (act === "archive-toggle") {
+      state.archived = !archivedNow(); queueSave();
+      var ya = window.scrollY; renderView(); window.scrollTo(0, ya);
+      toast(state.archived ? "Archived" : "Back with your courses", state.archived ? "At the bottom of your courses; progress kept" : TITLE);
+    }
     else if (act === "dl-reset") { state.deadline = null; queueSave(); updateCounts(); var y = window.scrollY; renderView(); window.scrollTo(0, y); }
     else if (act === "next-q") { round.i++; renderRound(); window.scrollTo(0, 0); }
     else if (act === "new-round") { round = null; renderRound(); window.scrollTo(0, 0); }

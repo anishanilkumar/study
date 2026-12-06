@@ -22,7 +22,7 @@ def client(tmp_path, monkeypatch):
 def test_empty_then_roundtrip(client):
     assert client.get(ST).json() == {"done": {}, "quiz": {}, "log": {}, "review": {}, "cleared": 0,
                                            "blocks": {}, "later": [], "notes": {}, "marks": {}, "marknotes": {},
-                                           "answers": {}, "perday": {}, "deadline": None, "profile": None, "updated_at": None}
+                                           "answers": {}, "perday": {}, "deadline": None, "profile": None, "archived": None, "updated_at": None}
     r = client.put(ST, json={"done": {"sat-is": True, "b-setup": False}})
     assert r.status_code == 200
     got = client.get(ST).json()
@@ -71,7 +71,8 @@ def test_full_state_roundtrip(client):
             "marknotes": {"py-types": {"None is a singleton": "so `is None`, never `== None`"}},
             "answers": {"py-types.4": {"n": 3, "ok": 2, "last": "2026-11-08", "r": True}},
             "perday": {"2026-11-08": {"n": 20, "ok": 15}}, "deadline": "2026-11-09T20:00:00Z",
-            "profile": {"start": "2026-11-07", "target": {"label": "Interview", "at": "2026-11-10T12:30:00Z"}}}
+            "profile": {"start": "2026-11-07", "target": {"label": "Interview", "at": "2026-11-10T12:30:00Z"}},
+            "archived": True}
     assert client.put(ST, json=body).status_code == 200
     got = client.get(ST).json()
     del got["updated_at"]
@@ -349,3 +350,18 @@ def test_an_archived_course_is_put_away_not_lost(tmp_path, monkeypatch):
         assert '"href": "/mqtt/"' in c.get("/mqtt/").text               # but its own page still names it
         assert c.get("/mqtt/course.json").json()["archived"] is True
         assert c.put("/mqtt/state", json={"done": {"x-y": True}}).status_code == 200
+
+
+def test_a_learner_archives_a_course_for_themselves(client):
+    assert '"href": "/mqtt/"' in client.get("/fastapi/").text
+    client.put("/mqtt/state", json={"done": {"x-y": True}})
+    assert client.put("/mqtt/state", json={"archived": True}).json()["done"] == {"x-y": True}   # the rest stays
+    assert '"href": "/mqtt/"' not in client.get("/esp32/").text      # out of the switcher
+    home = client.get("/").text
+    assert re.search(r'"id": "mqtt"[^}]*"archived": true', home)
+    client.put("/mqtt/state", json={"archived": False})
+    assert '"href": "/mqtt/"' in client.get("/esp32/").text
+    # A course archived in its file comes back for the learner who says so.
+    client.put("/fastapi/state", json={"archived": False})
+    assert re.search(r'"id": "fastapi"[^}]*"archived": false', client.get("/").text)
+    assert '"href": "/fastapi/"' in client.get("/mqtt/").text

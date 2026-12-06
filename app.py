@@ -37,6 +37,8 @@ learner's progress per course in SQLite.
     deadline when everything should be done, set on the page; null falls back to config's finish_by
     profile  the learner's own start date and goal, set on the page (asked at first login);
              null falls back to config: {"start": "2026-11-07", "target": {"label": "Interview", "at": "..."}}
+    archived the learner put the course away (true) or brought it back (false), from Record or
+             Friday; null follows the course file's "archived"
 
 All of it is per course: each course has its own XP, streak, goal and deadline.
 A PUT that leaves a field out keeps what's stored for it, so a tab still
@@ -466,6 +468,7 @@ class Progress(BaseModel):
     perday: dict[str, DayTally] = Field(default_factory=dict)
     deadline: datetime | None = None
     profile: Profile | None = None
+    archived: bool | None = None
 
     @field_validator("deadline")
     @classmethod
@@ -658,11 +661,21 @@ def summary(user: str | None, c: Course, href: str) -> dict:
     if user is None:
         return out
     st = read_state(user, c.id)
+    if st.archived is not None:
+        out["archived"] = st.archived
     out["read"] = sum(1 for l in lessons if st.done.get("read-" + l.id))
     out["passed"] = sum(1 for l in lessons if (q := st.quiz.get(l.id)) and q.best >= q.of - 1)
     out["drills_done"] = sum(1 for d in counted if any(k.startswith(f"drill-{d['id']}-") for k in st.done))
     out["updated_at"] = st.updated_at
     return out
+
+
+def shelved(user: str | None, c: Course) -> bool:
+    """Whether this learner has the course archived: their own choice, else the course file's."""
+    if user is None or app.state.demo:
+        return c.file.archived
+    own = read_state(user, c.id).archived
+    return c.file.archived if own is None else own
 
 
 def home_page(user: str | None, base: str, extra: dict) -> str:
@@ -676,7 +689,7 @@ def home_page(user: str | None, base: str, extra: dict) -> str:
 def course_page(user: str, c: Course, base: str, extra: dict) -> str:
     me = app.state.config.personal(user).dates(c.id).model_dump(mode="json")
     links = [{"id": x.id, "short": x.file.short, "href": f"{base}/{x.id}/"} for x in app.state.courses.values()
-             if not x.file.archived or x.id == c.id]
+             if not shelved(user, x) or x.id == c.id]
     return inject({"title": app.state.config.title, "course": c.data, "courses": links, "home_href": base or "/",
                    **me, "store": store_key(user, c.id), **extra})
 

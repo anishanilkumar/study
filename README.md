@@ -40,6 +40,10 @@ deadline, and a switcher between them. In each course:
   by day, each lesson rated weak, shaky or solid (no verdict under three
   answers), the questions you miss most, and whether you're on pace for
   your target date.
+- **Archive**: on Record, put a course away for yourself: it moves to an Archived list at the
+  bottom of your courses and out of the switcher, with its progress kept. Bring it back the same
+  way. It's per learner, and Friday has the same button at the foot of each course. A course file's
+  `archived: true` is the default for everyone until a learner chooses otherwise.
 - **Deadline**: set a finish-by time and the progress strip shows how many
   hours of work are left (estimated from each lesson's reading time and a few
   minutes per check, plan item and drill), how many usable hours remain,
