@@ -2,6 +2,7 @@
  "title": "Python and FastAPI, from the basics",
  "short": "FastAPI",
  "order": 1,
+ "archived": true,
  "blurb": "Python and FastAPI for PHP developers: the language, an API, SQLAlchemy and pytest, ready for a live code review in three days.",
  "lede": "Python and FastAPI for PHP developers, in three days.",
  "shift": {

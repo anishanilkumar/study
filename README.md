@@ -5,7 +5,7 @@ and timed drills, all working offline. Three come with it:
 
 | Course | What | Size |
 |---|---|---|
-| **Python and FastAPI, from the basics** (`fastapi`) | Python and FastAPI for PHP developers, ready for a backend interview or a live code review in about three days | 28 lessons, 28 drills |
+| **Python and FastAPI, from the basics** (`fastapi`, archived) | Python and FastAPI for PHP developers, ready for a backend interview or a live code review in about three days | 28 lessons, 28 drills |
 | **MQTT, for the house** (`mqtt`) | The protocol devices speak, Python clients (paho, aiomqtt), and a NATS server as the broker | 15 lessons, 11 drills |
 | **ESP32, from the bench to the fridge** (`esp32`) | The microcontroller behind most home devices: GPIO, power, MicroPython, sensors, Wi-Fi and MQTT, deep sleep, ESPHome | 12 lessons, 8 drills |
 

@@ -336,8 +336,9 @@ def test_an_archived_course_is_put_away_not_lost(tmp_path, monkeypatch):
     import shutil
     for cid in ("fastapi", "mqtt"):
         shutil.copytree(study.HERE / "courses" / cid, tmp_path / "courses" / cid)
-    f = tmp_path / "courses" / "mqtt" / "course.json"
-    f.write_text(json.dumps({**json.loads(f.read_text()), "archived": True}))
+    for cid, archived in (("fastapi", False), ("mqtt", True)):
+        f = tmp_path / "courses" / cid / "course.json"
+        f.write_text(json.dumps({**json.loads(f.read_text()), "archived": archived}))
     monkeypatch.setattr(study, "COURSES_DIR", tmp_path / "courses")
     monkeypatch.setattr(study, "DB_PATH", tmp_path / "t.db")
     monkeypatch.setattr(study, "CONFIG_PATH", tmp_path / "none.json")
