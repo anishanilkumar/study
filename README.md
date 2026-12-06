@@ -174,7 +174,7 @@ the deploy.
 - **A course**: a folder `courses/<id>/` (lower-case, not `fonts`, `icons`,
   `mentor` or `state`) with the four parts above. Copy an existing course's
   `course.json` and change it: `title`, `short` (the switcher), `order`,
-  `blurb` (its card), `lede`, `goal` (XP a day), optionally `shift` (one idea
+  `blurb` (its card), `lede`, `goal` (XP a day), optionally `archived: true` (put away: listed apart at the bottom of the home page and of Friday's courses, left out of the switcher, progress kept), optionally `shift` (one idea
   to hold on to) and `map` (a table from what the learner knows), the `plan`
   (days of grouped items, each optionally linked to a lesson, plus self-check
   items), the `parts` and their lessons (`day` says which plan day uses it;

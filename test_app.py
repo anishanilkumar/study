@@ -330,3 +330,21 @@ def test_shared_game_cases_hold_for_the_page():
     r = subprocess.run(["node", "tests/game_cases.mjs"], cwd=study.HERE, capture_output=True, text=True,
                        env={**os.environ, "TZ": "UTC"})
     assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_an_archived_course_is_put_away_not_lost(tmp_path, monkeypatch):
+    import shutil
+    for cid in ("fastapi", "mqtt"):
+        shutil.copytree(study.HERE / "courses" / cid, tmp_path / "courses" / cid)
+    f = tmp_path / "courses" / "mqtt" / "course.json"
+    f.write_text(json.dumps({**json.loads(f.read_text()), "archived": True}))
+    monkeypatch.setattr(study, "COURSES_DIR", tmp_path / "courses")
+    monkeypatch.setattr(study, "DB_PATH", tmp_path / "t.db")
+    monkeypatch.setattr(study, "CONFIG_PATH", tmp_path / "none.json")
+    with TestClient(study.app) as c:
+        home = c.get("/").text
+        assert '"id": "mqtt"' in home and '"archived": true' in home and '"archived": false' in home
+        assert '"href": "/mqtt/"' not in c.get("/fastapi/").text       # not in the switcher
+        assert '"href": "/mqtt/"' in c.get("/mqtt/").text               # but its own page still names it
+        assert c.get("/mqtt/course.json").json()["archived"] is True
+        assert c.put("/mqtt/state", json={"done": {"x-y": True}}).status_code == 200

@@ -307,6 +307,7 @@ class CourseFile(Strict):
     title: str = Field(max_length=120)
     short: str = Field(max_length=24)        # the course switcher and the cards
     order: int = 100                         # place on the home page
+    archived: bool = False                   # put away: listed apart at the bottom of the home page, left out of the switcher; progress kept
     blurb: str                               # the card on the home page
     lede: str                                # under the title on the course page
     goal: int = Field(300, ge=10)            # XP a day
@@ -653,7 +654,7 @@ def summary(user: str | None, c: Course, href: str) -> dict:
     counted = [d for d in c.drills if not d.get("optional")]
     out = {"id": c.id, "title": c.file.title, "short": c.file.short, "blurb": c.file.blurb, "href": href,
            "lessons": len(lessons), "drills": len(counted), "hours": round(sum(l.min for l in lessons) / 30) / 2,
-           "read": 0, "passed": 0, "drills_done": 0, "updated_at": None}
+           "archived": c.file.archived, "read": 0, "passed": 0, "drills_done": 0, "updated_at": None}
     if user is None:
         return out
     st = read_state(user, c.id)
@@ -674,7 +675,8 @@ def home_page(user: str | None, base: str, extra: dict) -> str:
 
 def course_page(user: str, c: Course, base: str, extra: dict) -> str:
     me = app.state.config.personal(user).dates(c.id).model_dump(mode="json")
-    links = [{"id": x.id, "short": x.file.short, "href": f"{base}/{x.id}/"} for x in app.state.courses.values()]
+    links = [{"id": x.id, "short": x.file.short, "href": f"{base}/{x.id}/"} for x in app.state.courses.values()
+             if not x.file.archived or x.id == c.id]
     return inject({"title": app.state.config.title, "course": c.data, "courses": links, "home_href": base or "/",
                    **me, "store": store_key(user, c.id), **extra})
 

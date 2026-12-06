@@ -139,6 +139,8 @@ a.wordmark:hover { color: var(--arc); }
 .course-card { display: grid; gap: 0.75rem; }
 .course-card h2 a { color: var(--ink); text-decoration: none; }
 .course-card h2 a:hover { color: var(--arc); }
+.archived a { color: var(--ink); }
+.archived a:hover { color: var(--arc); }
 .mast h1 { font-size: var(--t-major); letter-spacing: -0.03em; }
 .lede { color: var(--ink-dim); max-width: 60ch; }
 
@@ -645,7 +647,9 @@ body[data-focus="on"] .park { display: flex; }
       '<p class="lede">' + (MENTOR ? "A read-only view of the learner's progress in each course. Open one for the detail." :
         "Pick a course. Each keeps its own progress, XP, goal and deadline; lessons, checks, drills and notes work the same way in all of them.") + "</p>" +
       (DEMO ? '<p class="demo-note"><span class="label">Demo</span> Your progress stays in this browser; nothing is sent to the server.</p>' : "") + "</header>";
-    home.courses.forEach(function (c) {
+    // Archived courses keep their progress and their pages, listed apart at the bottom.
+    var shelved = home.courses.filter(function (c) { return c.archived; });
+    home.courses.filter(function (c) { return !c.archived; }).forEach(function (c) {
       var lit = c.lessons ? Math.round(20 * c.read / c.lessons) : 0, ticks = "";
       for (var i = 0; i < 20; i++) ticks += i < lit ? '<i class="on"></i>' : "<i></i>";
       var started = c.read || c.passed || c.drills_done;
@@ -656,6 +660,13 @@ body[data-focus="on"] .park { display: flex; }
           (c.updated_at ? " · last change " + esc(new Date(c.updated_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })) : "") : "Not started") + "</span>" +
         '<div class="next-actions"><a class="btn' + (started || MENTOR ? "" : " btn-primary") + '" href="' + esc(c.href) + '">' + (MENTOR ? "Open the report" : started ? "Carry on" : "Start") + " ›</a></div></section>";
     });
+    if (shelved.length) {
+      h += '<section class="instrument archived"><div class="section-head"><span class="label">Archived</span></div><ul class="points">' +
+        shelved.map(function (c) {
+          return '<li><a href="' + esc(c.href) + '">' + esc(c.title) + " ›</a> <span class=\"stamp\">" +
+            (DEMO ? "" : c.read + " of " + c.lessons + " read" + (c.updated_at ? " · last change " + esc(new Date(c.updated_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })) : "")) + "</span></li>";
+        }).join("") + "</ul></section>";
+    }
     document.getElementById("root").innerHTML = '<main class="page">' + h + "</main>";
     if (!MENTOR && "serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("/sw.js").catch(function () {});
   }
